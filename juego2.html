@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Juego 2 - Crucigrama dinámico (Identidad Digital)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .crucigrama {
+      display: grid;
+      grid-gap: 4px;
+      justify-content: center;
+      margin: 0 auto;
+    }
+    .celda {
+      width: 40px;
+      height: 40px;
+      position: relative;
+      border: 1px solid #adb5bd;
+      background: #adb5bd;
+      box-sizing: border-box;
+    }
+    .celda input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      text-align: center;
+      font-size: 18px;
+      text-transform: uppercase;
+      background: white;
+    }
+    .celda-numero {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 10px;
+      font-weight: bold;
+      color: #0d6efd;
+    }
+    .correcto { background-color: #d4edda !important; }
+    .incorrecto { background-color: #f8d7da !important; }
+    .controls { text-align:center; margin-bottom: 1rem; }
+    .small-note { font-size: 0.9rem; color:#666; }
+  </style>
+</head>
+<body>
+  <div class="container mt-4">
+    <h1 class="text-center text-primary">Juego 2: Crucigrama Dinámico — Identidad Digital</h1>
+    <p class="text-center small-note">El generador ubicará automáticamente las palabras en la rejilla haciendo cruces válidos.</p>
+
+    <div class="controls">
+      <label for="gridSize">Tamaño rejilla:</label>
+      <select id="gridSize">
+        <option value="10">10 x 10</option>
+        <option value="13" selected>12 x 12</option>
+        <option value="15">15 x 15</option>
+      </select>
+      <button class="btn btn-primary btn-sm ms-2" onclick="generar()">Generar crucigrama</button>
+      <button class="btn btn-success btn-sm ms-2" onclick="comprobar()">✅ Comprobar</button>
+      <a href="index.html" class="btn btn-secondary btn-sm ms-2">⬅ Volver al menú</a>
+    </div>
+
+    <div id="gridContainer" class="crucigrama my-3"></div>
+
+    <div id="mensajeFinal" class="mt-2"></div>
+
+    <hr />
+
+    <div>
+      <h4>🧩 Pistas</h4>
+      <ol id="pistas-list">
+        <!-- pistas se inyectan aquí -->
+      </ol>
+    </div>
+  </div>
+
+<script>
+/*
+  Crucigrama dinámico con backtracking.
+  - Lista de palabras (puedes cambiar o sustituir).
+  - El algoritmo intenta colocar cada palabra (H/V) en cualquier posición válida.
+  - Si no puede colocar una palabra, retrocede y prueba otra opción.
+  - Resultado: todas las palabras colocadas sin conflictos de letras.
+*/
+
+const palabrasConPistas = [
+  { palabra: "CONTRASENA", pista: "Clave secreta que protege tus cuentas." },
+  { palabra: "USUARIO", pista: "Nombre con el que accedes a plataformas." },
+  { palabra: "IDENTIDAD", pista: "Tu presencia o huella en línea." },
+  { palabra: "REDES", pista: "Donde compartes información y fotos." },
+  { palabra: "INTERNET", pista: "La red global que usamos cada día." },
+  { palabra: "DATOS", pista: "Información personal que debes cuidar." },
+  { palabra: "NETIQUETA", pista: "Normas de comportamiento digital." },
+  { palabra: "CIBERACOSO", pista: "Molestias o ataques en línea." },
+  { palabra: "PRIVADO", pista: "Lo contrario de público." },
+  { palabra: "PRIVACIDAD", pista: "Protección de tu información." }
+];
+
+// Helpers
+function rnd(a) { return Math.floor(Math.random() * a); }
+function shuffle(arr) { for (let i = arr.length-1; i>0; i--) { const j=rnd(i+1); [arr[i],arr[j]]=[arr[j],arr[i]]; } }
+
+// Generador
+let GRID_SIZE = 13;
+let grid = [];
+let placement = []; // tracks placed words with coordinates
+
+function initGrid(size) {
+  GRID_SIZE = size;
+  grid = Array.from({length: GRID_SIZE}, () => Array.from({length: GRID_SIZE}, () => ({ letter: "", isEmpty: true })));
+  placement = [];
+}
+
+function canPlace(word, r, c, dir) {
+  // dir = 'H' or 'V'
+  for (let i=0;i<word.length;i++) {
+    const rr = dir === 'H' ? r : r + i;
+    const cc = dir === 'H' ? c + i : c;
+    if (rr < 0 || rr >= GRID_SIZE || cc < 0 || cc >= GRID_SIZE) return false;
+    const cell = grid[rr][cc];
+    if (!cell.isEmpty && cell.letter !== word[i]) return false;
+    // Check adjacency rule (optional): avoid letters touching ends incorrectly
+    // We'll allow adjacency to keep placement easier.
+  }
+  return true;
+}
+
+function placeWord(word, r, c, dir) {
+  for (let i=0;i<word.length;i++) {
+    const rr = dir === 'H' ? r : r + i;
+    const cc = dir === 'H' ? c + i : c;
+    grid[rr][cc].letter = word[i];
+    grid[rr][cc].isEmpty = false;
+  }
+  placement.push({word, r, c, dir});
+}
+
+function removeWord(wordObj) {
+  // remove based on stored placement; but careful: other words may share letters.
+  // We'll reconstruct grid from remaining placements for safety.
+  const idx = placement.indexOf(wordObj);
+  if (idx === -1) return;
+  placement.splice(idx,1);
+  // reset grid and re-place existing placements
+  grid = Array.from({length: GRID_SIZE}, () => Array.from({length: GRID_SIZE}, () => ({ letter: "", isEmpty: true })));
+  const copy = placement.slice();
+  placement = [];
+  for (const p of copy) {
+    placeWord(p.word, p.r, p.c, p.dir);
+  }
+}
+
+// Try to place all words with backtracking
+function tryPlaceAll(words) {
+  // sort words by length desc (heuristic)
+  words = words.slice().sort((a,b) => b.length - a.length);
+  const order = words.map(w => w.toUpperCase());
+  // internal recursive function
+  function backtrack(i) {
+    if (i >= order.length) return true;
+    const w = order[i];
+    // generate all candidate positions (shuffle for variability)
+    const candidates = [];
+    for (let r=0;r<GRID_SIZE;r++){
+      for (let c=0;c<GRID_SIZE;c++){
+        candidates.push({r,c,dir:'H'});
+        candidates.push({r,c,dir:'V'});
+      }
+    }
+    shuffle(candidates);
+    for (const cand of candidates) {
+      if (canPlace(w, cand.r, cand.c, cand.dir)) {
+        placeWord(w, cand.r, cand.c, cand.dir);
+        if (backtrack(i+1)) return true;
+        // backtrack
+        removeWord(placement[placement.length-1]);
+      }
+    }
+    return false;
+  }
+
+  return backtrack(0);
+}
+
+// Render grid to DOM
+function renderGrid() {
+  const container = document.getElementById('gridContainer');
+  container.innerHTML = "";
+  // set css grid columns
+  container.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 40px)`;
+
+  // We'll need to create cells and inputs
+  for (let r=0;r<GRID_SIZE;r++) {
+    for (let c=0;c<GRID_SIZE;c++) {
+      const div = document.createElement('div');
+      div.className = 'celda';
+      const input = document.createElement('input');
+      input.maxLength = 1;
+      input.addEventListener('input', ()=> input.value = input.value.toUpperCase());
+      if (!grid[r][c].isEmpty) {
+        input.disabled = false;
+        input.value = ""; // leave blank for the player
+      } else {
+        input.disabled = true;
+        input.style.visibility = 'hidden';
+      }
+      div.appendChild(input);
+      container.appendChild(div);
+      // attach references for checking later
+      grid[r][c].input = input;
+      grid[r][c].div = div;
+    }
+  }
+
+  // Add numbering for starts
+  // find starting cell for each placed word (top-left cell)
+  let num = 1;
+  const numMap = new Map();
+  for (const p of placement) {
+    const key = `${p.r}-${p.c}`;
+    if (!numMap.has(key)) {
+      numMap.set(key, num++);
+    }
+  }
+  // append numbers
+  for (const [key, number] of numMap.entries()) {
+    const [r,c] = key.split('-').map(Number);
+    const div = grid[r][c].div;
+    const nd = document.createElement('div');
+    nd.className = 'celda-numero';
+    nd.textContent = number;
+    div.appendChild(nd);
+  }
+
+  // Re-generate pistas list with numbers matched to map
+  const pistasEl = document.getElementById('pistas-list');
+  pistasEl.innerHTML = "";
+  // We want to show in order of numbering
+  const entries = Array.from(numMap.entries()).map(([k,v]) => ({k,v}));
+  entries.sort((a,b)=>a.v-b.v);
+  // find which word starts at each number and show its hint (we'll find matching placement)
+  for (const ent of entries) {
+    const [r,c] = ent.k.split('-').map(Number);
+    // find placement that has r,c as start
+    const p = placement.find(x=> x.r===r && x.c===c);
+    if (!p) continue;
+    // find corresponding original word object to get its pista
+    const raw = palabrasConPistas.find(obj => obj.palabra.toUpperCase() === p.word.toUpperCase());
+    const pista = raw ? raw.pista : "";
+    const li = document.createElement('li');
+    li.innerHTML = `${pista} <strong>(${p.word.length} letras)</strong>`;
+    pistasEl.appendChild(li);
+  }
+}
+
+// main generate function
+function generar() {
+  const size = parseInt(document.getElementById('gridSize').value, 10);
+  initGrid(size);
+  const words = palabrasConPistas.map(o => o.palabra.toUpperCase());
+  // try multiple attempts (randomized) to place all words
+  let ok = false;
+  for (let attempt=0; attempt<50; attempt++) {
+    // reset
+    initGrid(size);
+    // shuffle order for variety
+    const order = words.slice();
+    shuffle(order);
+    // tryPlaceAll uses heuristic sort internally; to add variety we randomize positions by seeding RNG via shuffle earlier
+    if (tryPlaceAll(order)) { ok = true; break; }
+  }
+  if (!ok) {
+    document.getElementById('gridContainer').innerHTML = `<div class="alert alert-warning">No se pudieron ubicar todas las palabras en una rejilla ${size}x${size}. Prueba con un tamaño mayor (ej. 15x15).</div>`;
+    return;
+  }
+  // render
+  renderGrid();
+  document.getElementById('mensajeFinal').innerHTML = `<div class="alert alert-info">Crucigrama generado. Completa las casillas y presiona "Comprobar".</div>`;
+}
+
+// check answers
+function comprobar() {
+  let total = 0, correctas = 0;
+  for (let r=0;r<GRID_SIZE;r++){
+    for (let c=0;c<GRID_SIZE;c++){
+      const cell = grid[r][c];
+      if (!cell || cell.isEmpty) continue;
+      total++;
+      const val = (cell.input.value || '').toUpperCase();
+      if (val === cell.letter) {
+        correctas++;
+        cell.div.classList.add('correcto');
+        cell.div.classList.remove('incorrecto');
+      } else {
+        cell.div.classList.add('incorrecto');
+        cell.div.classList.remove('correcto');
+      }
+    }
+  }
+  const msg = document.getElementById('mensajeFinal');
+  if (correctas === total && total > 0) {
+    msg.innerHTML = `<div class="alert alert-success">🎉 ¡Ganaste! Has completado correctamente todo el crucigrama. <a href="#" onclick="generar();return false;">🔁 Jugar de nuevo</a></div>`;
+  } else {
+    msg.innerHTML = `<div class="alert alert-warning">⚠️ Hay errores o letras faltantes. Lleva ${correctas} / ${total} correctas.</div>`;
+  }
+}
+
+// inicial
+window.onload = () => {
+  // render pistas initial (without numbers) for clarity
+  const pistasEl = document.getElementById('pistas-list');
+  pistasEl.innerHTML = "";
+  palabrasConPistas.forEach((p, idx) => {
+    const li = document.createElement('li');
+    li.innerHTML = `${p.pista} <strong>(${p.palabra.length} letras)</strong>`;
+    pistasEl.appendChild(li);
+  });
+  generar();
+};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
+
+
+

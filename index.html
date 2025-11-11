@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Página de Juegos</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #2876c5;
+    }
+    .menu-juegos img {
+      width: 95px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 50%;
+      margin-bottom: 10px;
+    }
+    .menu-juegos a {
+      text-decoration: none;
+      color: #212529;
+    }
+    .menu-juegos a:hover {
+      color: #0d6efd;
+    }
+    .video-container video {
+      width: 50%;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    }
+    .video-title {
+      position: absolute;
+      top: 0px; /* distancia desde arriba del video */
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      text-shadow: 2px 2px 6px oklab(96.788% -0.0071 -0.00229 / 0.7);
+      background: rgba(0,0,0,0.4);
+      padding: 8px 16px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+
+  <div class="container text-center mt-5">
+    <div class="video-container">
+      <!-- Video local -->
+      <video controls>
+        <source src="videos/identidad_digital.mp4" type="video/mp4">
+        Tu navegador no soporta la reproducción de video.
+      </video>
+
+  </div>
+
+<div class="video-title">TRAS - FIGURA</div>
+    </div>
+
+
+    <h1 class="text-center">Menú de Juegos</h1>
+    
+    <div class="row justify-content-center menu-juegos">
+      <div class="col-6 col-md-3">
+        <a href="juego1.html">
+          <img src="images/descarga (1).jpeg" alt="Juego 1">
+          <h5>Juego 1</h5>
+        </a>
+      </div>
+      <div class="col-6 col-md-1">
+        <a href="juego2.html">
+          <img src="images/descarga.jpeg" alt="Juego 2">
+          <h5>Juego 2</h5>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
